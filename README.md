@@ -9,7 +9,6 @@ When BGMI / PUBG Mobile (any version: BGMI, Global, KR, VN, TW, CN) is on screen
 - 🔥 **CPU + GPU go full send**: max clocks, no lazy ramp-up
 - 👆 **Touch goes faster**: higher touch sample rate (Oppo/Realme/OnePlus + Xiaomi phones)
 - 🧠 **Game gets the big cores**: background apps get pushed to the small cores
-- 🧹 **RAM cleaner**: kills idle background junk when RAM gets low, so the game doesn't stutter or reload
 - 📺 **Refresh rate locked at max**: no random drop to 60Hz mid-match
 - ⚙️ **Kernel + storage tweaks**: less background overhead, faster map/texture loading
 

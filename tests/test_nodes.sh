@@ -20,11 +20,4 @@ boost_off
 [ "$(cat "$T/touch")" = 0 ] && [ "$(cat "$T/gpu/governor")" = msm-adreno-tz ] && [ ! -f "$STATE" ] \
   && [ "$(cat "$T/printk")" = "$(printf '4\t4\t1\t7')" ] \
   && [ ! -f "$T/set.system.min_refresh_rate" ] && [ "$(cat "$T/set.system.peak_refresh_rate")" = 60 ]
-# RAM: 1000MB avail of 8000MB total is 12.5% -> low; 2000MB is 25% -> not low
-printf 'MemTotal: 8192000 kB\nMemFree: 1 kB\nMemAvailable: 1024000 kB\n' > "$T/mi"; MEMINFO=$T/mi
-mem_low && [ "$(mem_avail_mb)" = 1000 ]
-printf 'MemTotal: 8192000 kB\nMemAvailable: 2048000 kB\n' > "$T/mi"
-! mem_low
-am() { echo "$*" > "$T/am"; }
-ram_boost && [ "$(cat "$T/am")" = kill-all ] && [ -n "$last_ram" ] && grep -q 'ram: 2000MB' "$T/boost.log"
 echo PASS

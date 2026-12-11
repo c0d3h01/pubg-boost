@@ -1,6 +1,6 @@
 id=pubg_boost
 name=PUBG/BGMI Boost
-version=v1.3
-versionCode=4
+version=v1.4
+versionCode=5
 author=harshal
-description=While BGMI/PUBG Mobile is in the foreground: game mode, touch boost, CPU+GPU performance, scheduler, kernel, I/O and refresh-rate tweaks; background apps on little cores; RAM reclaim daemon. Restores everything on exit. Does not touch game files.
+description=While BGMI/PUBG Mobile is in the foreground: game mode, touch boost, CPU+GPU performance, scheduler, kernel, I/O and refresh-rate tweaks; background apps on little cores. Restores everything on exit. Does not touch game files.

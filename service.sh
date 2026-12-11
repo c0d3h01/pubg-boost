@@ -3,9 +3,6 @@
 MODDIR=${MODDIR:-${0%/*}}
 LOG=$MODDIR/boost.log
 STATE=$MODDIR/saved.state   # "path original_value" per line, used to restore
-MEMINFO=${MEMINFO:-/proc/meminfo}
-RAM_LOW_PCT=15     # reclaim when MemAvailable drops below this % of MemTotal
-RAM_COOLDOWN=60    # min seconds between reclaims, so killed apps restarting can't cause a kill loop
 GAMES="com.pubg.imobile com.tencent.ig com.pubg.krmobile com.vng.pubgmobile com.rekoo.pubgm com.tencent.tmgp.pubgmhd"
 
 # OEM touch "game mode" nodes (raise touch report rate). Missing ones are skipped.
@@ -31,23 +28,6 @@ set_gov() {
   fi
 }
 
-mem_avail_mb() { awk '/^MemAvailable:/{print int($2/1024)}' "$MEMINFO"; }
-
-# True when MemAvailable < RAM_LOW_PCT % of MemTotal.
-mem_low() {
-  awk -v p="$RAM_LOW_PCT" '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{exit !(a*100 < t*p)}' "$MEMINFO"
-}
-
-# Free RAM for the game: kill only cached/background processes Android marks safe to kill
-# (no foreground app, music service or anything with unsaved state), then defragment memory.
-ram_boost() {
-  before=$(mem_avail_mb)
-  am kill-all 2>/dev/null
-  [ -w /proc/sys/vm/compact_memory ] && echo 1 > /proc/sys/vm/compact_memory
-  echo "$(date) ram: ${before}MB -> $(mem_avail_mb)MB free" >> "$LOG"
-  last_ram=$(date +%s)
-}
-
 top_game() {
   # top-app cpuset holds the foreground app's processes; cheaper than dumpsys.
   for pid in $(cat /dev/cpuset/top-app/cgroup.procs 2>/dev/null); do
@@ -59,7 +39,6 @@ top_game() {
 boost_on() {
   echo "$(date) on: $1" >> "$LOG"
   cmd game mode performance "$1" 2>/dev/null
-  ram_boost  # start the match with free RAM
 
   for n in $TOUCH_NODES; do set_node "$n" 1; done
 
@@ -126,13 +105,11 @@ boost_off() {
 
 until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 5; done
 boost_off  # restore leftovers from a crash/reboot mid-game
-active="" last_ram=0
+active=""
 while true; do
   g=$(top_game)
   if [ -n "$g" ] && [ -z "$active" ]; then boost_on "$g"; active=$g
   elif [ -z "$g" ] && [ -n "$active" ]; then boost_off; active=""
-  elif [ -n "$active" ] && [ $(( $(date +%s) - last_ram )) -ge $RAM_COOLDOWN ] && mem_low; then
-    ram_boost
   fi
   sleep 3
 done
