@@ -1,0 +1,30 @@
+name: Release
+
+# Builds the flashable Magisk zip and publishes a GitHub release.
+# Run on a v* tag push, or by hand from the Actions tab (uses version from module.prop).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: sh tests/test_nodes.sh
+      - name: Build zip
+        run: |
+          VER=$(sed -n 's/^version=//p' module.prop)
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          zip -r "pubg-boost-$VER.zip" META-INF module.prop service.sh uninstall.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$VER" "pubg-boost-$VER.zip" --target "$GITHUB_SHA" \
+            --title "PUBG/BGMI Boost $VER" --notes-file RELEASE_NOTES.md
