@@ -1,0 +1,6 @@
+id=pubg_boost
+name=PUBG/BGMI Boost
+version=v1.0
+versionCode=1
+author=harshal
+description=Game mode, touch sample-rate boost and CPU performance governor while BGMI/PUBG Mobile is in the foreground. Does not touch game files.
