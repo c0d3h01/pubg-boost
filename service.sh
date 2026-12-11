@@ -15,6 +15,12 @@ set_node() {
   echo "$2" > "$1" 2>/dev/null
 }
 
+# Same for an Android setting ("namespace key"); saved as "settings:ns:key value".
+set_setting() {
+  grep -q "^settings:$1:$2 " "$STATE" 2>/dev/null || echo "settings:$1:$2 $(settings get "$1" "$2")" >> "$STATE"
+  settings put "$1" "$2" "$3"
+}
+
 # Set a devfreq/cpufreq governor only if the node offers it.
 set_gov() {
   if grep -qw "$2" "${1%/*}/available_governors" "${1%/*}/scaling_available_governors" 2>/dev/null; then
@@ -52,12 +58,46 @@ boost_on() {
   # Adreno: keep GPU clock on between frames (cuts wake-up latency).
   set_node /sys/class/kgsl/kgsl-3d0/force_clk_on 1
   set_node /sys/class/kgsl/kgsl-3d0/idle_timer 1000
+  set_node /sys/class/kgsl/kgsl-3d0/force_bus_on 1
+  set_node /sys/class/kgsl/kgsl-3d0/bus_split 0
+
+  # Background apps: confine to the little cluster so big cores stay free for the game.
+  little=$(tr ' ' ',' < /sys/devices/system/cpu/cpufreq/policy0/related_cpus 2>/dev/null)
+  if [ -n "$little" ]; then
+    set_node /dev/cpuset/background/cpus "$little"
+    set_node /dev/cpuset/system-background/cpus "$little"
+  fi
+
+  # Kernel: less logging/stat overhead, keep file cache (game assets) longer.
+  set_node /proc/sys/kernel/printk "0 0 0 0"
+  set_node /proc/sys/kernel/sched_schedstats 0
+  set_node /proc/sys/vm/stat_interval 10
+  set_node /proc/sys/vm/vfs_cache_pressure 50
+
+  # Storage: no entropy/stat accounting, finish I/O on the issuing core, larger read-ahead for asset loads.
+  for q in /sys/block/sd?/queue /sys/block/mmcblk?/queue; do
+    set_node "$q/iostats" 0
+    set_node "$q/add_random" 0
+    set_node "$q/rq_affinity" 2
+    set_node "$q/read_ahead_kb" 512
+  done
+
+  # Display: pin refresh rate to the panel max so it never drops mid-match.
+  peak=$(settings get system peak_refresh_rate)
+  case "$peak" in ''|null) ;; *) set_setting system min_refresh_rate "$peak" ;; esac
 }
 
 boost_off() {
   [ -f "$STATE" ] || return 0
   echo "$(date) off" >> "$LOG"
-  while read -r path val; do echo "$val" > "$path" 2>/dev/null; done < "$STATE"
+  while read -r path val; do
+    case "$path" in
+      settings:*)
+        ns=${path#settings:}; key=${ns#*:}; ns=${ns%%:*}
+        if [ "$val" = null ]; then settings delete "$ns" "$key"; else settings put "$ns" "$key" "$val"; fi ;;
+      *) echo "$val" > "$path" 2>/dev/null ;;
+    esac
+  done < "$STATE"
   rm -f "$STATE"
 }
 

@@ -1,3 +1,3 @@
 #!/system/bin/sh
-STATE=/data/adb/modules/pubg_boost/saved.state
-[ -f "$STATE" ] && while read -r path val; do echo "$val" > "$path" 2>/dev/null; done < "$STATE"
+MODDIR=/data/adb/modules/pubg_boost BOOST_LIB=1 . /data/adb/modules/pubg_boost/service.sh
+boost_off
